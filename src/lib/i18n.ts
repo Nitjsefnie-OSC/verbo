@@ -88,6 +88,8 @@ const fr = {
   'profile.data.title': 'Mes données',
   'profile.data.export': 'Exporter ma progression',
   'profile.data.import': 'Importer une progression',
+  'profile.data.importConfirm':
+    'Remplacer toute ta progression par celle de ce fichier ? Cette action est définitive.',
   'profile.data.reset': 'Réinitialiser',
   'profile.data.resetConfirm':
     'Effacer toute ta progression ? Cette action est définitive.',
@@ -255,6 +257,7 @@ const en: Record<MessageKey, string> = {
   'profile.data.title': 'My data',
   'profile.data.export': 'Export my progress',
   'profile.data.import': 'Import progress',
+  'profile.data.importConfirm': 'Replace all your progress with this file? This cannot be undone.',
   'profile.data.reset': 'Reset',
   'profile.data.resetConfirm': 'Erase all your progress? This cannot be undone.',
   'profile.data.due.one': '{count} exercise waiting for review.',

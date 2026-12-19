@@ -8,6 +8,7 @@ import { activitySeries } from '../lib/history'
 import { pluralKey, type MessageKey } from '../lib/i18n'
 import { useProgress } from '../lib/progress'
 import { cardStats, displayStreak, dueCards, reviewForecast, weakestLessons } from '../lib/stats'
+import { parseImportedState } from '../lib/storage'
 import { useI18n } from '../lib/useI18n'
 import type { Lesson, ThemePreference, UiLanguage } from '../types'
 import { LanguageSetup } from './LanguageSetup'
@@ -109,13 +110,18 @@ export function Profile({ onStart }: ProfileProps) {
 
     try {
       const raw = await file.text()
-      const result = importProgress(raw)
-      if (result.ok) {
-        setImportMessage({ kind: 'ok', text: t('profile.data.import.ok') })
-      } else {
+      const result = parseImportedState(raw)
+      if (!result.ok) {
         const key = `profile.data.import.${result.error}` as MessageKey
         setImportMessage({ kind: 'error', text: t(key) })
+        return
       }
+      if (!window.confirm(t('profile.data.importConfirm'))) {
+        setImportMessage(null)
+        return
+      }
+      importProgress(raw)
+      setImportMessage({ kind: 'ok', text: t('profile.data.import.ok') })
     } catch {
       setImportMessage({ kind: 'error', text: t('profile.data.import.read-error') })
     }
