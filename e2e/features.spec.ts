@@ -147,6 +147,7 @@ test('profil : statistiques, succès, import, thème et langue', async ({ page }
   await expect(page.locator('.stats-grid')).toContainText('120')
   await expect(page.locator('.stats-grid')).not.toContainText('250')
   await expect(page.getByRole('status')).toHaveCount(0)
+  await expect(page.getByRole('alert')).toHaveCount(0)
 
   // Acceptation : la progression est remplacée et confirmée.
   page.once('dialog', (dialog) => void dialog.accept())
