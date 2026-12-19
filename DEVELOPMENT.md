@@ -21,6 +21,8 @@ Autres commandes :
 ```bash
 npm run build      # TypeScript + build de production dans dist/
 npm run lint       # oxlint
+npm test           # tests unitaires Vitest
+npm run test:e2e   # build + tests Playwright (nécessite npx playwright install chromium)
 npm run desktop    # build + lancement Electron
 npm run build:win  # build + installateur Windows dans release/
 npm run android:sync  # build web + synchronisation du projet Android
@@ -36,9 +38,11 @@ electron/preload.cjs   bridge minimal (load/save/clear)
 android/               projet Android natif généré par Capacitor (sources versionnées)
 capacitor.config.ts    identifiant, nom et configuration de la coque Android
 src/data/              contenu pédagogique et catalogue des langues
-src/lib/               état global, XP, SRS, audio, normalisation
+src/lib/               état global, stockage/migration, sessions, succès, thème, i18n, SRS, audio
 src/components/        interface React
-src/styles.css         styles globaux
+src/styles.css         styles globaux (thème clair/sombre via data-theme)
+src/**/*.test.ts       tests unitaires Vitest
+e2e/                   tests de bout en bout Playwright
 build/                 icône Windows et génération des visuels Android
 ```
 
@@ -48,8 +52,13 @@ Points importants :
 - Toutes les autres paires utilisent `src/data/generateCourse.ts`, alimenté par
   `src/data/phrasebook.ts` (20 phrases × 20 langues) et `src/data/instructions.ts`.
 - `src/data/courses.ts` choisit le cours selon la paire.
-- La progression est dans `ProgressState` (`src/lib/progress.tsx`) : XP, série, leçons,
-  cartes SRS et langues choisies.
+- La progression est décrite par `ProgressState` dans `src/lib/storage.ts` (schéma
+  `version: 1`) et exposée par le contexte de `src/lib/progress.tsx` : XP, séries, leçons,
+  cartes SRS, historique quotidien (180 jours), réglages d’interface et langues choisies.
+- La lecture d’une sauvegarde passe par `parseState` (migration douce et bornage des valeurs) ;
+  l’import d’un fichier passe par `parseImportedState` (validation stricte, 5 Mo maximum).
+- Les textes de l’interface sont dans `src/lib/i18n.ts` (FR/EN, mêmes clés obligatoires) ;
+  le contenu des cours reste dans la langue native de l’apprenant.
 
 ## 4. Ajouter du contenu
 
@@ -109,7 +118,9 @@ Pour l’activer :
 
 ```bash
 npm run lint
+npm test
 npm run build
+npm run test:e2e
 npm run build:win
 npm run android:sync
 ```
@@ -125,7 +136,7 @@ Vérifier ensuite :
 
 ## 8. Distribution
 
-- L’installateur Windows est généré dans `release/Verbo Setup 0.1.1.exe`.
+- L’installateur Windows est généré dans `release/Verbo Setup 0.2.0.exe`.
 - Il n’est pas signé : SmartScreen peut afficher un avertissement.
 - Pour une diffusion publique, signer l’exécutable avec un certificat Code Signing et
   mettre en place des mises à jour signées.

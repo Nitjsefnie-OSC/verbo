@@ -191,6 +191,29 @@ export const LANGUAGES: Language[] = [
 
 const byCode = new Map(LANGUAGES.map((language) => [language.code, language]))
 
+const ENGLISH_NAMES: Record<LanguageCode, string> = {
+  fr: 'French',
+  en: 'English',
+  es: 'Spanish',
+  de: 'German',
+  it: 'Italian',
+  pt: 'Portuguese',
+  nl: 'Dutch',
+  pl: 'Polish',
+  sv: 'Swedish',
+  ru: 'Russian',
+  uk: 'Ukrainian',
+  tr: 'Turkish',
+  ar: 'Arabic',
+  zh: 'Chinese (Mandarin)',
+  ja: 'Japanese',
+  ko: 'Korean',
+  el: 'Greek',
+  hi: 'Hindi',
+  vi: 'Vietnamese',
+  id: 'Indonesian',
+}
+
 export function isLanguageCode(value: string): value is LanguageCode {
   return byCode.has(value as LanguageCode)
 }
@@ -199,8 +222,12 @@ export function getLanguage(code: string): Language {
   return byCode.get(code as LanguageCode) ?? LANGUAGES[0]
 }
 
-export function languagePairLabel(native: string, target: string): string {
-  const from = getLanguage(native)
-  const to = getLanguage(target)
-  return `${from.name} → ${to.name}`
+/** Nom de la langue dans la langue de l'interface (français par défaut). */
+export function languageName(code: string, uiLang: 'fr' | 'en' = 'fr'): string {
+  const language = getLanguage(code)
+  return uiLang === 'en' ? ENGLISH_NAMES[language.code] : language.name
+}
+
+export function languagePairLabel(native: string, target: string, uiLang: 'fr' | 'en' = 'fr'): string {
+  return `${languageName(native, uiLang)} → ${languageName(target, uiLang)}`
 }

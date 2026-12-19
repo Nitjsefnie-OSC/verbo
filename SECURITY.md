@@ -4,13 +4,14 @@ Verbo est une application locale : elle n’envoie aucune progression, aucun ide
 aucune donnée d’usage à un serveur. Ce document décrit les mesures en place, les limites
 connues et la procédure de signalement.
 
-Dernière mise à jour : 8 novembre 2026 — version 0.1.1.
+Dernière mise à jour : 19 décembre 2026 — version 0.2.0.
 
 ## Versions prises en charge
 
 | Version | Correctifs de sécurité |
 | ------- | ---------------------- |
-| 0.1.x   | Oui                    |
+| 0.2.x   | Oui                    |
+| 0.1.x   | Non — mettre à niveau  |
 
 ## Modèle de menace
 
@@ -49,6 +50,9 @@ injection via les données IPC, et une dépendance compromise.
   disque peut la lire.
 - Aucun service worker ne met en cache des réponses d’API : il n’y a pas d’API distante.
 - Le bouton d’export produit un JSON local, à conserver de façon sûre.
+- L’import de progression (fichier JSON de 5 Mo maximum) passe par `parseImportedState` :
+  version 1 exigée, champs inconnus ignorés, valeurs numériques bornées et cartes mal formées
+  écartées. Un fichier invalide laisse la progression existante intacte.
 
 ### Application Android (Capacitor)
 

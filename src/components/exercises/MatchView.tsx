@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useI18n } from '../../lib/useI18n'
 import type { MatchExercise } from '../../types'
 
 interface MatchViewProps {
@@ -16,6 +17,7 @@ function shuffle<T>(items: T[]): T[] {
 }
 
 export function MatchView({ exercise, onComplete }: MatchViewProps) {
+  const { t } = useI18n()
   const [selectedLeft, setSelectedLeft] = useState<string | null>(null)
   const [matched, setMatched] = useState<Record<string, string>>({})
   const [wrong, setWrong] = useState<{ left: string; right: string } | null>(null)
@@ -58,7 +60,10 @@ export function MatchView({ exercise, onComplete }: MatchViewProps) {
     <div className="exercise">
       <p className="instruction">{exercise.instruction}</p>
       <p className="match-progress">
-        {Object.keys(matched).length}/{exercise.pairs.length} paires associées
+        {t('exercise.matchProgress', {
+          done: Object.keys(matched).length,
+          total: exercise.pairs.length,
+        })}
       </p>
 
       <div className="match-grid">
@@ -103,7 +108,7 @@ export function MatchView({ exercise, onComplete }: MatchViewProps) {
 
       {done && (
         <button type="button" className="btn btn-primary btn-block" onClick={() => onComplete(!hadMistake)}>
-          Valider les associations
+          {t('exercise.validateMatch')}
         </button>
       )}
     </div>

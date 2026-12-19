@@ -2,7 +2,28 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import { ProgressProvider } from './lib/progress'
+import { STORAGE_KEY } from './lib/storage'
+import { applyTheme } from './lib/theme'
+import type { ThemePreference } from './types'
 import './styles.css'
+
+// Applique le thème avant le premier rendu pour éviter un flash clair/sombre.
+try {
+  const raw = localStorage.getItem(STORAGE_KEY)
+  if (raw) {
+    const parsed = JSON.parse(raw) as { theme?: unknown }
+    const theme: ThemePreference =
+      parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system'
+        ? parsed.theme
+        : 'system'
+    const systemDark =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches
+    applyTheme(theme, systemDark)
+  }
+} catch {
+  // Stockage illisible : le thème système par défaut s'appliquera via React.
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

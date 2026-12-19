@@ -1,7 +1,7 @@
 {
   "name": "verbo",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Application open source d'apprentissage des langues, inspirée des apps gamifiées.",
   "license": "MIT",
   "author": "Verbo contributors",
@@ -15,6 +15,9 @@
     "build:win": "npm run build && electron-builder --win --publish never",
     "android:sync": "npm run build && cap sync android",
     "android:open": "cap open android",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "npm run build && playwright test",
     "lint": "oxlint",
     "preview": "vite preview"
   },
@@ -26,6 +29,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.0",
+    "@playwright/test": "^1.65.0",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
@@ -33,9 +37,11 @@
     "electron": "^45.2.3",
     "electron-builder": "^26.18.0",
     "oxlint": "^1.90.0",
+    "playwright": "^1.65.0",
     "typescript": "~7.0.2",
     "vite": "^8.3.6",
-    "vite-plugin-pwa": "^2.0.0"
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.0"
   },
   "build": {
     "appId": "app.verbo.desktop",

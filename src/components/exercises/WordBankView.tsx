@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useI18n } from '../../lib/useI18n'
 import type { SelectedToken, WordBankExercise } from '../../types'
 
 interface WordBankViewProps {
@@ -17,6 +18,7 @@ function shuffle<T>(items: T[]): T[] {
 }
 
 export function WordBankView({ exercise, value, onChange }: WordBankViewProps) {
+  const { t } = useI18n()
   const pool = useMemo(
     () =>
       shuffle([
@@ -35,7 +37,7 @@ export function WordBankView({ exercise, value, onChange }: WordBankViewProps) {
 
       <div className={`tokens-selected ${value.length === 0 ? 'empty' : ''}`}>
         {value.length === 0 ? (
-          <span className="tokens-placeholder">Touche les mots pour former la phrase</span>
+          <span className="tokens-placeholder">{t('exercise.wordbankPlaceholder')}</span>
         ) : (
           value.map((token) => (
             <button

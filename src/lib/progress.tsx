@@ -7,86 +7,38 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import type { CardState, CompletionSummary, ExerciseOutcome, SessionMode } from '../types'
-import { DEFAULT_NATIVE, DEFAULT_TARGET } from '../data/courses'
+import type {
+  CompletionSummary,
+  ExerciseOutcome,
+  SessionMode,
+  ThemePreference,
+  UiLanguage,
+} from '../types'
 import { isLanguageCode } from '../data/languages'
-import { addDays, todayKey } from './date'
+import { todayKey } from './date'
+import { recordActivity } from './history'
+import { translate } from './i18n'
+import { summarizeSession } from './session'
 import { reviewCard } from './srs'
+import {
+  STORAGE_KEY,
+  createDefaultState,
+  parseImportedState,
+  parseState,
+  type DayActivity,
+  type ImportResult,
+  type LessonRecord,
+  type ProgressState,
+} from './storage'
 
-export interface LessonRecord {
-  accuracy: number
-  bestAccuracy: number
-  attempts: number
-  completedAt: string
-}
-
-export interface ProgressState {
-  version: 1
-  xp: number
-  streak: number
-  lastActiveDate: string | null
-  dailyGoal: number
-  dailyXp: number
-  dailyDate: string | null
-  lessons: Record<string, LessonRecord>
-  cards: Record<string, CardState>
-  sound: boolean
-  nativeLang: string
-  targetLang: string
-  onboarded: boolean
-}
-
-const STORAGE_KEY = 'verbo.progress.v1'
-
-const defaultState: ProgressState = {
-  version: 1,
-  xp: 0,
-  streak: 0,
-  lastActiveDate: null,
-  dailyGoal: 20,
-  dailyXp: 0,
-  dailyDate: null,
-  lessons: {},
-  cards: {},
-  sound: true,
-  nativeLang: DEFAULT_NATIVE,
-  targetLang: DEFAULT_TARGET,
-  onboarded: false,
-}
-
-function parseState(raw: string): ProgressState {
-  try {
-    const parsed = JSON.parse(raw) as Partial<ProgressState>
-    if (parsed.version !== 1) return defaultState
-    const lessons = parsed.lessons ?? {}
-    return {
-      ...defaultState,
-      ...parsed,
-      lessons,
-      cards: parsed.cards ?? {},
-      nativeLang: isLanguageCode(parsed.nativeLang ?? '')
-        ? (parsed.nativeLang as string)
-        : DEFAULT_NATIVE,
-      targetLang: isLanguageCode(parsed.targetLang ?? '')
-        ? (parsed.targetLang as string)
-        : DEFAULT_TARGET,
-      // Les anciennes progressions existent déjà : on ne force pas l'écran de choix.
-      onboarded:
-        typeof parsed.onboarded === 'boolean'
-          ? parsed.onboarded
-          : Object.keys(lessons).length > 0,
-    }
-  } catch {
-    return defaultState
-  }
-}
+export type { DayActivity, ImportResult, LessonRecord, ProgressState }
 
 function loadLocalState(): ProgressState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    return raw ? parseState(raw) : defaultState
+    return raw ? parseState(raw) : createDefaultState()
   } catch {
-    return defaultState
+    return createDefaultState()
   }
 }
 
@@ -102,8 +54,12 @@ interface ProgressContextValue {
     lessonId: string,
     outcomes: ExerciseOutcome[],
   ) => CompletionSummary
+  importProgress: (raw: string) => ImportResult
   setDailyGoal: (goal: number) => void
   setSound: (sound: boolean) => void
+  setSpeechRate: (rate: number) => void
+  setTheme: (theme: ThemePreference) => void
+  setUiLang: (lang: UiLanguage) => void
   setLanguages: (native: string, target: string) => void
   reset: () => void
 }
@@ -180,68 +136,101 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const finishSession = useCallback(
     (mode: SessionMode, lessonId: string, outcomes: ExerciseOutcome[]): CompletionSummary => {
       const today = todayKey()
-      const total = outcomes.length
-      const correct = outcomes.filter((outcome) => outcome.firstTryCorrect).length
-      const accuracy = total > 0 ? correct / total : 1
-      const baseXp = mode === 'lesson' ? 10 : 5
-      const bonusXp = accuracy === 1 ? 5 : accuracy >= 0.8 ? 3 : 0
-      const xpEarned = baseXp + bonusXp
+      const summary = summarizeSession({
+        mode,
+        outcomes,
+        today,
+        currentStreak: state.streak,
+        bestStreak: state.bestStreak,
+        lastActiveDate: state.lastActiveDate,
+        dailyGoal: state.dailyGoal,
+        dailyXp: state.dailyXp,
+        dailyDate: state.dailyDate,
+      })
 
       const cards = { ...state.cards }
       for (const outcome of outcomes) {
-        cards[outcome.exerciseId] = reviewCard(cards[outcome.exerciseId], outcome.firstTryCorrect, today)
+        cards[outcome.exerciseId] = reviewCard(
+          cards[outcome.exerciseId],
+          outcome.firstTryCorrect,
+          today,
+        )
       }
 
       const lessons = { ...state.lessons }
       if (mode === 'lesson') {
         const previous = lessons[lessonId]
         lessons[lessonId] = {
-          accuracy,
-          bestAccuracy: Math.max(previous?.bestAccuracy ?? 0, accuracy),
+          accuracy: summary.accuracy,
+          bestAccuracy: Math.max(previous?.bestAccuracy ?? 0, summary.accuracy),
           attempts: (previous?.attempts ?? 0) + 1,
           completedAt: new Date().toISOString(),
         }
       }
 
-      const xpToday = state.dailyDate === today ? state.dailyXp : 0
-      const dailyXp = xpToday + xpEarned
-
-      let streak = state.streak
-      let lastActiveDate = state.lastActiveDate
-      if (lastActiveDate !== today) {
-        streak = lastActiveDate === addDays(today, -1) ? state.streak + 1 : 1
-        lastActiveDate = today
-      }
+      const history = recordActivity(
+        state.history,
+        today,
+        mode,
+        summary.correct,
+        summary.total,
+        summary.xpEarned,
+      )
 
       setState({
         ...state,
-        xp: state.xp + xpEarned,
+        xp: state.xp + summary.xpEarned,
         cards,
         lessons,
-        streak,
-        lastActiveDate,
-        dailyXp,
+        history,
+        streak: summary.streak,
+        bestStreak: summary.bestStreak,
+        lastActiveDate: summary.lastActiveDate,
+        dailyXp: summary.dailyXp,
         dailyDate: today,
       })
 
       return {
-        xpEarned,
-        accuracy,
-        correct,
-        total,
-        streak,
-        goalReached: dailyXp >= state.dailyGoal,
+        xpEarned: summary.xpEarned,
+        accuracy: summary.accuracy,
+        correct: summary.correct,
+        total: summary.total,
+        streak: summary.streak,
+        goalReached: summary.goalReached,
       }
     },
     [state],
   )
 
+  const importProgress = useCallback((raw: string): ImportResult => {
+    const result = parseImportedState(raw)
+    if (result.ok) {
+      setState(result.state)
+      setStorageError(null)
+    }
+    return result
+  }, [])
+
   const setDailyGoal = useCallback((goal: number) => {
-    setState((current) => ({ ...current, dailyGoal: goal }))
+    const safeGoal = Math.min(500, Math.max(5, Math.round(goal)))
+    setState((current) => ({ ...current, dailyGoal: safeGoal }))
   }, [])
 
   const setSound = useCallback((sound: boolean) => {
     setState((current) => ({ ...current, sound }))
+  }, [])
+
+  const setSpeechRate = useCallback((rate: number) => {
+    const safeRate = Math.min(1.5, Math.max(0.5, Math.round(rate * 100) / 100))
+    setState((current) => ({ ...current, speechRate: safeRate }))
+  }, [])
+
+  const setTheme = useCallback((theme: ThemePreference) => {
+    setState((current) => ({ ...current, theme }))
+  }, [])
+
+  const setUiLang = useCallback((uiLang: UiLanguage) => {
+    setState((current) => ({ ...current, uiLang }))
   }, [])
 
   const setLanguages = useCallback((native: string, target: string) => {
@@ -255,12 +244,36 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const reset = useCallback(() => {
-    setState({ ...defaultState })
+    setState(createDefaultState())
   }, [])
 
   const value = useMemo(
-    () => ({ state, storageError, finishSession, setDailyGoal, setSound, setLanguages, reset }),
-    [state, storageError, finishSession, setDailyGoal, setSound, setLanguages, reset],
+    () => ({
+      state,
+      storageError,
+      finishSession,
+      importProgress,
+      setDailyGoal,
+      setSound,
+      setSpeechRate,
+      setTheme,
+      setUiLang,
+      setLanguages,
+      reset,
+    }),
+    [
+      state,
+      storageError,
+      finishSession,
+      importProgress,
+      setDailyGoal,
+      setSound,
+      setSpeechRate,
+      setTheme,
+      setUiLang,
+      setLanguages,
+      reset,
+    ],
   )
 
   if (!storageReady) {
@@ -269,7 +282,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
         <div className="boot-mark" aria-hidden="true">
           V
         </div>
-        <p>Chargement de ta progression…</p>
+        <p>{translate(state.uiLang, 'common.loading')}</p>
       </div>
     )
   }

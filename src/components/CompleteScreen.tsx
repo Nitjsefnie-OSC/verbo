@@ -1,3 +1,4 @@
+import { useI18n } from '../lib/useI18n'
 import type { CompletionSummary, SessionMode } from '../types'
 
 interface CompleteScreenProps {
@@ -10,6 +11,7 @@ interface CompleteScreenProps {
 const confettiColors = ['#f59e0b', '#ef4444', '#22c55e', '#3b82f6', '#a855f7']
 
 export function CompleteScreen({ summary, title, mode, onDone }: CompleteScreenProps) {
+  const { t } = useI18n()
   return (
     <div className="complete-screen">
       <div className="confetti" aria-hidden="true">
@@ -29,35 +31,37 @@ export function CompleteScreen({ summary, title, mode, onDone }: CompleteScreenP
         <span className="complete-emoji" aria-hidden="true">
           🏆
         </span>
-        <p className="complete-kicker">{mode === 'review' ? 'Révision terminée' : 'Leçon terminée'}</p>
+        <p className="complete-kicker">
+          {mode === 'review' ? t('complete.reviewDone') : t('complete.lessonDone')}
+        </p>
         <h1>{title}</h1>
 
         <div className="complete-stats">
           <div>
             <span aria-hidden="true">⚡</span>
             <strong>+{summary.xpEarned}</strong>
-            <small>XP</small>
+            <small>{t('complete.xp')}</small>
           </div>
           <div>
             <span aria-hidden="true">🎯</span>
             <strong>{Math.round(summary.accuracy * 100)}%</strong>
-            <small>Précision</small>
+            <small>{t('complete.accuracy')}</small>
           </div>
           <div>
             <span aria-hidden="true">🔥</span>
             <strong>{summary.streak}</strong>
-            <small>Série</small>
+            <small>{t('complete.streak')}</small>
           </div>
         </div>
 
         <p className="complete-detail">
-          {summary.correct}/{summary.total} réponses justes du premier coup
+          {t('complete.detail', { correct: summary.correct, total: summary.total })}
         </p>
 
-        {summary.goalReached && <p className="goal-badge">🎉 Objectif quotidien atteint !</p>}
+        {summary.goalReached && <p className="goal-badge">{t('complete.goal')}</p>}
 
         <button className="btn btn-primary btn-block" onClick={onDone} autoFocus>
-          Continuer
+          {t('common.continue')}
         </button>
       </div>
     </div>

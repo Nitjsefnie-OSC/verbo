@@ -1,14 +1,17 @@
-import { dailyXpToday, displayStreak } from '../lib/stats'
 import { languagePairLabel } from '../data/languages'
 import { useProgress } from '../lib/progress'
+import { dailyXpToday, displayStreak } from '../lib/stats'
+import { useI18n } from '../lib/useI18n'
 
 export function TopBar() {
   const { state } = useProgress()
+  const { t } = useI18n()
   const xp = dailyXpToday(state)
   const streak = displayStreak(state)
   const percent = state.dailyGoal > 0 ? Math.min(1, xp / state.dailyGoal) : 0
   const radius = 17
   const circumference = 2 * Math.PI * radius
+  const pairLabel = languagePairLabel(state.nativeLang, state.targetLang, state.uiLang)
 
   return (
     <header className="topbar">
@@ -19,26 +22,20 @@ export function TopBar() {
         <span className="brand-name">verbo</span>
       </div>
       <div className="topbar-stats">
-        <div
-          className="stat-pill lang-pill"
-          title={languagePairLabel(state.nativeLang, state.targetLang)}
-        >
+        <div className="stat-pill lang-pill" title={pairLabel}>
           <span aria-hidden="true">{state.nativeLang.toUpperCase()}</span>
           <span aria-hidden="true">→</span>
           <span aria-hidden="true">{state.targetLang.toUpperCase()}</span>
-          <span className="sr-only">{languagePairLabel(state.nativeLang, state.targetLang)}</span>
+          <span className="sr-only">{pairLabel}</span>
         </div>
-        <div className="stat-pill" title="Série de jours consécutifs">
+        <div className="stat-pill" title={t('topbar.streak.title')}>
           <span className="stat-icon" aria-hidden="true">
             🔥
           </span>
           <strong>{streak}</strong>
-          <span className="sr-only">jours de série</span>
+          <span className="sr-only">{t('topbar.streak.sr')}</span>
         </div>
-        <div
-          className="goal"
-          title={`Objectif quotidien : ${xp} sur ${state.dailyGoal} XP`}
-        >
+        <div className="goal" title={t('topbar.goal.title', { xp, goal: state.dailyGoal })}>
           <svg viewBox="0 0 44 44" className="goal-ring" aria-hidden="true">
             <circle cx="22" cy="22" r={radius} className="goal-track" />
             <circle

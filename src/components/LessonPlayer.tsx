@@ -1,4 +1,10 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { languageName } from '../data/languages'
+import { stopSpeaking } from '../lib/audio'
+import type { MessageKey } from '../lib/i18n'
+import { answerText, isTypedAnswerCorrect, normalize } from '../lib/normalize'
+import { useProgress } from '../lib/progress'
+import { useI18n } from '../lib/useI18n'
 import type {
   CompletionSummary,
   Exercise,
@@ -6,16 +12,12 @@ import type {
   SelectedToken,
   SessionMode,
 } from '../types'
-import { getLanguage } from '../data/languages'
-import { answerText, isTypedAnswerCorrect, normalize } from '../lib/normalize'
-import { stopSpeaking } from '../lib/audio'
-import { useProgress } from '../lib/progress'
+import { CompleteScreen } from './CompleteScreen'
 import { ChoiceView } from './exercises/ChoiceView'
 import { ListenView } from './exercises/ListenView'
 import { MatchView } from './exercises/MatchView'
 import { TypeView } from './exercises/TypeView'
 import { WordBankView } from './exercises/WordBankView'
-import { CompleteScreen } from './CompleteScreen'
 
 type Phase = 'answering' | 'feedback' | 'done'
 
@@ -36,7 +38,13 @@ interface LessonPlayerProps {
   onExit: () => void
 }
 
-const PRAISE = ['Excellent !', 'Bien joué !', 'C’est ça !', 'Parfait !', 'Super !']
+const PRAISE_KEYS: MessageKey[] = [
+  'lesson.praise.0',
+  'lesson.praise.1',
+  'lesson.praise.2',
+  'lesson.praise.3',
+  'lesson.praise.4',
+]
 
 function initialDraft(exercise: Exercise): Draft {
   switch (exercise.type) {
@@ -54,6 +62,7 @@ function initialDraft(exercise: Exercise): Draft {
 
 export function LessonPlayer({ lesson, mode, onExit }: LessonPlayerProps) {
   const { state, finishSession } = useProgress()
+  const { lang: uiLang, t } = useI18n()
   const [queue, setQueue] = useState<QueueItem[]>(() =>
     lesson.exercises.map((exercise) => ({ exercise, retry: false })),
   )
@@ -125,7 +134,7 @@ export function LessonPlayer({ lesson, mode, onExit }: LessonPlayerProps) {
 
   function handleExit() {
     const inProgress = phase !== 'done' && (index > 0 || phase === 'feedback')
-    if (inProgress && !window.confirm('Quitter la leçon ? Ta progression ne sera pas enregistrée.')) {
+    if (inProgress && !window.confirm(t('lesson.exitConfirm'))) {
       return
     }
     stopSpeaking()
@@ -142,11 +151,57 @@ export function LessonPlayer({ lesson, mode, onExit }: LessonPlayerProps) {
           ? draft.kind === 'tokens' && draft.value.length > 0
           : false)
 
+  // Raccourcis clavier (QCM et écoute) : touches 1–4 pour choisir, Entrée pour
+  // vérifier. On ignore les événements quand le focus est déjà sur un contrôle
+  // interactif pour ne pas doubler l'activation native (Entrée sur un bouton).
+  // L'écouteur est réabonné après chaque rendu pour lire l'état le plus récent.
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target instanceof HTMLElement ? event.target : null
+      if (
+        target &&
+        (target.isContentEditable ||
+          target.closest('input, textarea, select, button, a, [role="button"]'))
+      ) {
+        return
+      }
+
+      if (phase === 'feedback') {
+        if (event.key === 'Enter') {
+          event.preventDefault()
+          advance()
+        }
+        return
+      }
+
+      if (phase !== 'answering' || draft.kind !== 'option') return
+      if (exercise.type !== 'choice' && exercise.type !== 'listen') return
+
+      if (/^[1-9]$/.test(event.key)) {
+        const option = exercise.options[Number(event.key) - 1]
+        if (option !== undefined) {
+          event.preventDefault()
+          setDraft({ kind: 'option', value: option })
+        }
+        return
+      }
+
+      if (event.key === 'Enter' && canCheck) {
+        event.preventDefault()
+        check()
+      }
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  })
+
   if (phase === 'done' && summary) {
     return (
       <CompleteScreen
         summary={summary}
-        title={mode === 'review' ? 'Révision' : lesson.title}
+        title={mode === 'review' ? t('review.title') : lesson.title}
         mode={mode}
         onDone={onExit}
       />
@@ -162,6 +217,7 @@ export function LessonPlayer({ lesson, mode, onExit }: LessonPlayerProps) {
           value={draft.kind === 'option' ? draft.value : null}
           onChange={(value) => setDraft({ kind: 'option', value })}
           soundEnabled={state.sound}
+          speechRate={state.speechRate}
           lang={lesson.lang}
         />
       )
@@ -173,6 +229,7 @@ export function LessonPlayer({ lesson, mode, onExit }: LessonPlayerProps) {
           value={draft.kind === 'option' ? draft.value : null}
           onChange={(value) => setDraft({ kind: 'option', value })}
           soundEnabled={state.sound}
+          speechRate={state.speechRate}
           lang={lesson.lang}
         />
       )
@@ -184,7 +241,7 @@ export function LessonPlayer({ lesson, mode, onExit }: LessonPlayerProps) {
           value={draft.kind === 'text' ? draft.value : ''}
           onChange={(value) => setDraft({ kind: 'text', value })}
           onSubmit={check}
-          targetName={getLanguage(state.targetLang).name}
+          targetName={languageName(state.targetLang, uiLang)}
         />
       )
       break
@@ -212,12 +269,13 @@ export function LessonPlayer({ lesson, mode, onExit }: LessonPlayerProps) {
   return (
     <div className="player">
       <header className="player-header">
-        <button className="icon-btn" onClick={handleExit} aria-label="Quitter la leçon">
+        <button className="icon-btn" onClick={handleExit} aria-label={t('lesson.exit')}>
           ✕
         </button>
         <div
           className="lesson-progress"
           role="progressbar"
+          aria-label={t('lesson.progress')}
           aria-valuemin={0}
           aria-valuemax={queue.length}
           aria-valuenow={index + 1}
@@ -229,39 +287,52 @@ export function LessonPlayer({ lesson, mode, onExit }: LessonPlayerProps) {
         </span>
       </header>
 
-      <main className="player-main">
+      <main className="player-main" id="main" tabIndex={-1}>
         <div className="exercise-card" key={`${index}-${exercise.id}`}>
           {body}
         </div>
       </main>
 
       {phase === 'feedback' ? (
-        <div className={`feedback ${feedbackCorrect ? 'good' : 'bad'}`} role="status" aria-live="polite">
+        <div
+          className={`feedback ${feedbackCorrect ? 'good' : 'bad'}`}
+          role="status"
+          aria-live="polite"
+        >
           <div className="feedback-inner">
             <div className="feedback-icon" aria-hidden="true">
               {feedbackCorrect ? '✓' : '✕'}
             </div>
             <div className="feedback-copy">
-              <strong>{feedbackCorrect ? PRAISE[index % PRAISE.length] : 'Presque !'}</strong>
+              <strong>
+                {feedbackCorrect
+                  ? t(PRAISE_KEYS[index % PRAISE_KEYS.length])
+                  : t('lesson.almost')}
+              </strong>
               {!feedbackCorrect && (
                 <span>
-                  Bonne réponse : <b>{feedbackAnswer}</b>
+                  {t('lesson.correctAnswer')} <b>{feedbackAnswer}</b>
                 </span>
               )}
             </div>
             <button className="btn btn-feedback" onClick={advance} autoFocus>
-              Continuer
+              {t('common.continue')}
             </button>
           </div>
         </div>
       ) : (
         <footer className="player-footer">
           {exercise.type === 'match' ? (
-            <p className="hint">Associe toutes les paires pour continuer.</p>
+            <p className="hint">{t('lesson.matchHint')}</p>
           ) : (
-            <button className="btn btn-primary btn-block" disabled={!canCheck} onClick={check}>
-              Vérifier
-            </button>
+            <>
+              <button className="btn btn-primary btn-block" disabled={!canCheck} onClick={check}>
+                {t('common.check')}
+              </button>
+              {(exercise.type === 'choice' || exercise.type === 'listen') && (
+                <p className="hint keyboard-hint">{t('lesson.keyboardHint')}</p>
+              )}
+            </>
           )}
         </footer>
       )}

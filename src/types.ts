@@ -81,6 +81,12 @@ export interface Course {
 
 export type SessionMode = 'lesson' | 'review'
 
+/** Préférence d'apparence : suivre le système ou forcer clair/sombre. */
+export type ThemePreference = 'system' | 'light' | 'dark'
+
+/** Langues disponibles pour l'interface (le contenu des cours reste dans la langue native). */
+export type UiLanguage = 'fr' | 'en'
+
 export interface ExerciseOutcome {
   exerciseId: string
   firstTryCorrect: boolean

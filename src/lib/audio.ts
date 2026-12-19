@@ -25,12 +25,12 @@ export function canSpeak(): boolean {
   return typeof window !== 'undefined' && 'speechSynthesis' in window
 }
 
-export function speak(text: string, enabled = true, lang = 'en-US'): void {
+export function speak(text: string, enabled = true, lang = 'en-US', rate = 0.9): void {
   if (!enabled || !canSpeak()) return
   window.speechSynthesis.cancel()
   const utterance = new SpeechSynthesisUtterance(text)
   utterance.lang = lang
-  utterance.rate = 0.9
+  utterance.rate = Math.min(1.5, Math.max(0.5, Number.isFinite(rate) ? rate : 0.9))
   utterance.pitch = 1
   const voice = pickVoice(lang)
   if (voice) utterance.voice = voice

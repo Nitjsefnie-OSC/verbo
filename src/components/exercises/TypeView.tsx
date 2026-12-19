@@ -1,3 +1,4 @@
+import { useI18n } from '../../lib/useI18n'
 import type { TypeExercise } from '../../types'
 
 interface TypeViewProps {
@@ -9,7 +10,8 @@ interface TypeViewProps {
 }
 
 export function TypeView({ exercise, value, onChange, onSubmit, targetName }: TypeViewProps) {
-  const placeholder = `Ta réponse en ${targetName}`
+  const { t } = useI18n()
+  const placeholder = t('exercise.typePlaceholder', { language: targetName })
   return (
     <div className="exercise">
       <p className="instruction">{exercise.instruction}</p>
@@ -21,6 +23,7 @@ export function TypeView({ exercise, value, onChange, onSubmit, targetName }: Ty
         }}
       >
         <input
+          type="text"
           className="text-input"
           value={value}
           onChange={(event) => onChange(event.target.value)}
@@ -31,11 +34,11 @@ export function TypeView({ exercise, value, onChange, onSubmit, targetName }: Ty
           autoFocus
           aria-label={placeholder}
         />
-        <button type="submit" className="sr-only">
-          Vérifier
+        <button type="submit" className="sr-only" tabIndex={-1} aria-hidden="true">
+          {t('common.check')}
         </button>
       </form>
-      <p className="typing-hint">Appuie sur Entrée pour vérifier.</p>
+      <p className="typing-hint">{t('exercise.typingHint')}</p>
     </div>
   )
 }

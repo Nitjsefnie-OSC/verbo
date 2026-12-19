@@ -11,10 +11,19 @@ export function addDays(key: string, days: number): string {
   return todayKey(date)
 }
 
-export function formatDate(key: string): string {
+function parseKey(key: string): Date {
   const [year, month, day] = key.split('-').map(Number)
-  return new Date(year, month - 1, day).toLocaleDateString('fr-FR', {
+  return new Date(year, month - 1, day)
+}
+
+export function formatDate(key: string, locale = 'fr-FR'): string {
+  return parseKey(key).toLocaleDateString(locale, {
     day: 'numeric',
     month: 'long',
   })
+}
+
+/** Jour de la semaine abrégé (ex. « lun. » / « Mon ») pour les graphiques. */
+export function weekdayShort(key: string, locale = 'fr-FR'): string {
+  return parseKey(key).toLocaleDateString(locale, { weekday: 'short' })
 }

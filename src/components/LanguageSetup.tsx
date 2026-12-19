@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { LANGUAGES } from '../data/languages'
+import { LANGUAGES, languageName } from '../data/languages'
 import { useProgress } from '../lib/progress'
+import { useI18n } from '../lib/useI18n'
 
 interface LanguageSetupProps {
   compact?: boolean
@@ -8,6 +9,7 @@ interface LanguageSetupProps {
 
 export function LanguageSetup({ compact = false }: LanguageSetupProps) {
   const { state, setLanguages } = useProgress()
+  const { lang, t } = useI18n()
   const [native, setNative] = useState(state.nativeLang)
   const [target, setTarget] = useState(state.targetLang)
 
@@ -26,21 +28,18 @@ export function LanguageSetup({ compact = false }: LanguageSetupProps) {
           <span className="language-emoji" aria-hidden="true">
             🌍
           </span>
-          <h1>Quelle langue veux-tu apprendre ?</h1>
-          <p className="language-lede">
-            Choisis la langue que tu parles et celle que tu veux apprendre. Les consignes et les
-            traductions s’adaptent à ta paire de langues.
-          </p>
+          <h1>{t('language.title')}</h1>
+          <p className="language-lede">{t('language.lede')}</p>
         </>
       )}
 
       <div className="language-grid">
         <label className="language-field">
-          <span>Je parle</span>
+          <span>{t('language.iSpeak')}</span>
           <select value={native} onChange={(event) => setNative(event.target.value)}>
             {LANGUAGES.map((language) => (
               <option key={language.code} value={language.code}>
-                {language.name} — {language.nativeName}
+                {languageName(language.code, lang)} — {language.nativeName}
               </option>
             ))}
           </select>
@@ -51,11 +50,11 @@ export function LanguageSetup({ compact = false }: LanguageSetupProps) {
         </span>
 
         <label className="language-field">
-          <span>J’apprends</span>
+          <span>{t('language.iLearn')}</span>
           <select value={target} onChange={(event) => setTarget(event.target.value)}>
             {LANGUAGES.filter((language) => language.code !== native).map((language) => (
               <option key={language.code} value={language.code}>
-                {language.name} — {language.nativeName}
+                {languageName(language.code, lang)} — {language.nativeName}
               </option>
             ))}
           </select>
@@ -64,17 +63,19 @@ export function LanguageSetup({ compact = false }: LanguageSetupProps) {
 
       {same && (
         <p className="form-error" role="alert">
-          Choisis deux langues différentes.
+          {t('language.error')}
         </p>
       )}
 
       <button className="btn btn-primary" type="submit" disabled={same || (compact && !changed)}>
-        {compact ? (changed ? 'Changer de langue' : 'Langues actuelles') : 'Commencer'}
+        {compact
+          ? changed
+            ? t('language.change')
+            : t('language.current')
+          : t('language.start')}
       </button>
 
-      <p className="language-note">
-        20 langues · module de découverte A1 · contenu à faire relire par des locuteurs natifs.
-      </p>
+      <p className="language-note">{t('language.note')}</p>
     </form>
   )
 }

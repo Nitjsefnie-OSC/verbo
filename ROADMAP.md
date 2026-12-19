@@ -19,24 +19,22 @@ et web, et le respect de la vie privée.
 | Version | État | Contenu |
 | --- | --- | --- |
 | 0.1.x | publiée | 20 langues, parcours français → anglais, modules Découverte A1, Windows, PWA, Android, sécurité, CI et releases automatiques |
+| 0.2.x | publiée | Mode sombre, statistiques détaillées, 11 succès, import/export de progression, interface FR/EN, vitesse de lecture, raccourcis clavier, 51 tests Vitest et 4 tests Playwright, CI e2e |
 
 ## Prochaines étapes
 
-### 0.2 — Contenu et qualité (priorité)
+### 0.2.x — Contenu et qualité (en cours)
 
 - Relire les 20 modules A1 avec des **locuteurs natifs**.
 - Étendre chaque module de découverte (5 leçons) vers un vrai niveau A1.
-- Traduire l’interface dans les langues disponibles (commencer par l’anglais).
-- Ajouter les tests **Vitest** (SRS, normalisation, génération de cours) et **Playwright**
-  (parcours complet).
-- Mode sombre, audit d’accessibilité et statistiques détaillées.
+- Poursuivre l’audit d’accessibilité (contrastes, lecteurs d’écran) et enrichir les succès.
 - Indicateurs : 20 modules relus, tests verts sur chaque PR, aucun bug critique ouvert.
 
 ### 0.3 — Comptes et synchronisation
 
 - Connexion **Google / Facebook** avec Authorization Code + PKCE.
 - Synchronisation chiffrée entre appareils, facultative et désactivable.
-- Import de progression et gestion complète du compte.
+- Gestion complète du compte et fusion de progression en cas de conflit.
 - Prérequis : identifiants développeur Google et Meta.
 
 ### 0.4 — Distribution professionnelle

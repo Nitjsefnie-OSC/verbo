@@ -1,10 +1,11 @@
 import type { Course, Exercise, Lesson, Unit } from '../types'
 import { INSTRUCTIONS } from './instructions'
-import { getLanguage, type Language } from './languages'
+import { getLanguage, languageName, type Language } from './languages'
 import { getPhrase, PHRASES, type Phrase, type PhraseId } from './phrasebook'
 
 interface LessonGroup {
   title: string
+  titleEn: string
   icon: string
   phrases: PhraseId[]
 }
@@ -12,26 +13,31 @@ interface LessonGroup {
 const LESSON_GROUPS: LessonGroup[] = [
   {
     title: 'Saluer',
+    titleEn: 'Greetings',
     icon: '👋',
     phrases: ['hello', 'good_evening', 'goodbye', 'good_night'],
   },
   {
     title: 'Être poli',
+    titleEn: 'Being polite',
     icon: '🙏',
     phrases: ['thank_you', 'please', 'yes', 'no'],
   },
   {
     title: 'Faire connaissance',
+    titleEn: 'Getting to know each other',
     icon: '🤝',
     phrases: ['how_are_you', 'im_fine', 'my_name_is', 'nice_to_meet_you'],
   },
   {
     title: 'Se débrouiller',
+    titleEn: 'Finding your way',
     icon: '🧭',
     phrases: ['excuse_me', 'i_dont_understand', 'do_you_speak_english', 'see_you_soon'],
   },
   {
     title: 'En voyage',
+    titleEn: 'Travelling',
     icon: '🧳',
     phrases: ['where_is_bathroom', 'how_much', 'water', 'help'],
   },
@@ -161,7 +167,7 @@ function buildLesson(
 
   return {
     id: `${courseId}-l${lessonIndex + 1}`,
-    title: group.title,
+    title: native.code === 'en' ? group.titleEn : group.title,
     icon: group.icon,
     lang: target.tts,
     exercises,
@@ -175,11 +181,14 @@ export function generateCourse(nativeCode: string, targetCode: string): Course {
     throw new Error('La langue maternelle et la langue apprise doivent être différentes.')
   }
 
+  const english = native.code === 'en'
+  const nativeName = english ? languageName(native.code, 'en') : native.name
+  const targetName = english ? languageName(target.code, 'en') : target.name
   const courseId = `${native.code}-${target.code}-a1`
   const unit: Unit = {
     id: `${courseId}-u1`,
-    title: 'Premiers contacts',
-    subtitle: '20 phrases essentielles pour voyager',
+    title: english ? 'First contacts' : 'Premiers contacts',
+    subtitle: english ? '20 essential travel phrases' : '20 phrases essentielles pour voyager',
     color: '#4f46e5',
     lessons: LESSON_GROUPS.map((group, index) =>
       buildLesson(courseId, index, group, native, target, wordBankTokens(PHRASES, target)),
@@ -188,10 +197,10 @@ export function generateCourse(nativeCode: string, targetCode: string): Course {
 
   return {
     id: courseId,
-    title: `${target.name} — Découverte`,
-    subtitle: `Pour ${native.name} · A1`,
-    from: native.name,
-    to: target.name,
+    title: english ? `${targetName} — Discovery` : `${target.name} — Découverte`,
+    subtitle: english ? `For ${nativeName} · A1` : `Pour ${native.name} · A1`,
+    from: nativeName,
+    to: targetName,
     fromCode: native.code,
     toCode: target.code,
     units: [unit],

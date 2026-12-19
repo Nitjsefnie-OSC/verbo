@@ -26,6 +26,10 @@ dist-ssr
 # Electron
 release
 
+# Tests automatisés
+test-results/
+playwright-report/
+
 # Captures de test locales (les icônes de public/ restent versionnées)
 /*.png
 

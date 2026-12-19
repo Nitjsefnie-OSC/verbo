@@ -2,9 +2,11 @@ import { useMemo } from 'react'
 import { exerciseIndex } from '../data/course'
 import { getCourseForPair } from '../data/courses'
 import { getLanguage } from '../data/languages'
-import { dueCards } from '../lib/stats'
-import { useProgress } from '../lib/progress'
 import { formatDate } from '../lib/date'
+import { pluralKey } from '../lib/i18n'
+import { useProgress } from '../lib/progress'
+import { dueCards } from '../lib/stats'
+import { useI18n } from '../lib/useI18n'
 import type { Exercise, Lesson } from '../types'
 
 interface ReviewProps {
@@ -13,6 +15,8 @@ interface ReviewProps {
 
 export function Review({ onStart }: ReviewProps) {
   const { state } = useProgress()
+  const { lang, t } = useI18n()
+  const locale = lang === 'en' ? 'en-US' : 'fr-FR'
   const course = getCourseForPair(state.nativeLang, state.targetLang)
   const index = useMemo(() => exerciseIndex(course), [course])
   const due = dueCards(state)
@@ -27,21 +31,20 @@ export function Review({ onStart }: ReviewProps) {
     .filter(([id]) => index.has(id))
     .map(([, card]) => card.due)
     .sort()[0]
+  const extra = due.length - exercises.length
 
   const reviewLesson: Lesson = {
     id: `review-${course.id}`,
-    title: 'Révision',
+    title: t('review.title'),
     icon: '🔁',
     lang: getLanguage(course.toCode).tts,
     exercises,
   }
 
   return (
-    <main className="page review-page">
-      <h1>Révision</h1>
-      <p className="page-lede">
-        La répétition espacée revient sur chaque exercice au bon moment, pour ancrer durablement.
-      </p>
+    <main className="page review-page" id="main" tabIndex={-1}>
+      <h1>{t('review.title')}</h1>
+      <p className="page-lede">{t('review.lede')}</p>
 
       {exercises.length > 0 ? (
         <section className="review-card">
@@ -49,16 +52,17 @@ export function Review({ onStart }: ReviewProps) {
             🧠
           </span>
           <h2 className="review-count">
-            {exercises.length} exercice{exercises.length > 1 ? 's' : ''} à réviser
+            {t(pluralKey(exercises.length, 'review.count.one', 'review.count.many', lang), {
+              count: exercises.length,
+            })}
           </h2>
-          <p>Un mélange d’exercices déjà vus, choisis selon tes oublis.</p>
+          <p>{t('review.mix')}</p>
           <button className="btn btn-primary btn-block" onClick={() => onStart(reviewLesson)}>
-            Commencer la révision
+            {t('review.start')}
           </button>
-          {due.length > exercises.length && (
+          {extra > 0 && (
             <p className="hint">
-              {due.length - exercises.length} autre{due.length - exercises.length > 1 ? 's' : ''} seront
-              proposés plus tard.
+              {t(pluralKey(extra, 'review.more.one', 'review.more.many', lang), { count: extra })}
             </p>
           )}
         </section>
@@ -67,32 +71,32 @@ export function Review({ onStart }: ReviewProps) {
           <span className="review-emoji" aria-hidden="true">
             🌱
           </span>
-          <h2 className="review-count">Rien à réviser pour le moment</h2>
+          <h2 className="review-count">{t('review.empty.title')}</h2>
           <p>
             {tracked === 0
-              ? 'Termine ta première leçon : ses exercices reviendront ici dès demain.'
+              ? t('review.empty.first')
               : earliest
-                ? `Prochaine révision prévue le ${formatDate(earliest)}.`
-                : 'Continue le parcours pour alimenter tes révisions.'}
+                ? t('review.empty.next', { date: formatDate(earliest, locale) })
+                : t('review.empty.continue')}
           </p>
           <button className="btn btn-primary btn-block" onClick={() => onStart(reviewLesson)} disabled>
-            Commencer la révision
+            {t('review.start')}
           </button>
         </section>
       )}
 
       <div className="info-grid">
         <article className="info-card">
-          <strong>🗓️ Intervalle adaptatif</strong>
-          <p>Une réussite espace la révision (1, 3, puis plusieurs jours). Une erreur la rapproche.</p>
+          <strong>{t('review.info.interval.title')}</strong>
+          <p>{t('review.info.interval.desc')}</p>
         </article>
         <article className="info-card">
-          <strong>🎯 Priorité aux oublis</strong>
-          <p>Les exercices les plus fragiles remontent en premier, sans noyer le reste.</p>
+          <strong>{t('review.info.priority.title')}</strong>
+          <p>{t('review.info.priority.desc')}</p>
         </article>
         <article className="info-card">
-          <strong>🔒 100 % local</strong>
-          <p>Ta progression reste dans le navigateur. Aucune donnée envoyée à un serveur.</p>
+          <strong>{t('review.info.local.title')}</strong>
+          <p>{t('review.info.local.desc')}</p>
         </article>
       </div>
     </main>

@@ -13,9 +13,9 @@ Démo web : [abdokhaldi679-eng.github.io/verbo](https://abdokhaldi679-eng.github
 
 ## Télécharger
 
-- **Windows** : [installateur Verbo 0.1.1](https://github.com/abdokhaldi679-eng/verbo/releases/latest/download/Verbo.Setup.0.1.1.exe)
+- **Windows** : [installateur Verbo 0.2.0](https://github.com/abdokhaldi679-eng/verbo/releases/latest/download/Verbo.Setup.0.2.0.exe)
   (l’installateur n’est pas signé, SmartScreen peut avertir)
-- **Android** : [APK Verbo 0.1.1](https://github.com/abdokhaldi679-eng/verbo/releases/latest/download/Verbo-0.1.1-android-debug.apk)
+- **Android** : [APK Verbo 0.2.0](https://github.com/abdokhaldi679-eng/verbo/releases/latest/download/Verbo-0.2.0-android-debug.apk)
   (APK de test, installation hors Play Store)
 - **Web / PWA** : [démo en ligne](https://abdokhaldi679-eng.github.io/verbo/)
 - **Code source** : [dépôt GitHub](https://github.com/abdokhaldi679-eng/verbo)
@@ -43,14 +43,28 @@ Linux depuis le navigateur, et utilisable hors-ligne après la première visite.
   - association de paires ;
   - saisie libre avec variantes acceptées.
 - **Gamification** : XP, objectif quotidien, série de jours, écran de fin de leçon.
+- **Statistiques détaillées** : activité des 14 derniers jours, prévisions de révision sur
+  7 jours, cartes maîtrisées, oublis, meilleure série et leçons fragiles à rejouer.
+- **11 succès** progressifs calculés localement (leçons, séries, XP, révisions, objectif
+  quotidien), affichés avec leur progression.
+- **Mode sombre** : thème clair, sombre ou synchronisé avec le système, appliqué avant le
+  premier rendu et conservé dans la progression.
+- **Interface en français ou en anglais** : toute l’interface est traduite ; le contenu des
+  cours reste dans la langue maternelle choisie (les cours générés pour un natif anglophone
+  ont des titres et consignes en anglais).
 - **Répétition espacée** : chaque exercice a une échéance calculée à partir de tes réussites
   et de tes erreurs ; l’onglet Réviser propose les exercices dus.
+- **Import / export de progression** : export JSON en un clic, import contrôlé (version,
+  structure, taille maximale de 5 Mo) qui n’écrase jamais la progression avec un fichier
+  invalide.
+- **Voix et vitesse de lecture** : voix du navigateur, réglage lent / normal / rapide.
 - **100 % local** : aucune donnée n’est envoyée à un serveur. Dans le navigateur, la
   progression utilise `localStorage` ; dans l’application Windows, elle est **chiffrée par
   Windows (DPAPI)** dans `%APPDATA%\Verbo\progress.enc`.
 - **Hors-ligne** : service worker généré par `vite-plugin-pwa`.
-- **Accessibilité** : navigation clavier, boutons et libellés ARIA, respect de
-  `prefers-reduced-motion`.
+- **Accessibilité** : lien d’évitement, navigation clavier (touches 1 à 4 pour choisir,
+  Entrée pour vérifier), libellés ARIA, respect de `prefers-reduced-motion` et thème sombre
+  à contraste élevé.
 
 ## Démarrage
 
@@ -61,7 +75,14 @@ npm install
 npm run dev        # serveur de développement sur http://localhost:5173
 npm run build      # vérification TypeScript + build de production
 npm run preview    # prévisualiser le build
+npm test           # tests unitaires Vitest (51 tests)
+npm run test:e2e   # build + tests de bout en bout Playwright (4 scénarios)
+npm run lint       # oxlint
 ```
+
+Pour les tests Playwright, installe une fois le navigateur : `npx playwright install chromium`.
+La CI GitHub lance le lint, les tests unitaires, le build puis les tests e2e sur chaque
+push et pull request.
 
 Le build de production est généré dans `dist/`. C’est un site statique : tu peux le déployer
 sur GitHub Pages, Netlify, Vercel, Cloudflare Pages, etc.
@@ -82,7 +103,7 @@ npm run build:win   # build + génère l'installateur Windows
 Résultat dans `release/` :
 
 - `release/win-unpacked/Verbo.exe` : version portable, à lancer directement ;
-- `release/Verbo Setup 0.1.1.exe` : installateur NSIS (choix du dossier, raccourcis bureau
+- `release/Verbo Setup 0.2.0.exe` : installateur NSIS (choix du dossier, raccourcis bureau
   et menu Démarrer).
 
 L’application charge `dist/index.html` via le protocole interne `app://verbo`, toutes les
@@ -138,15 +159,18 @@ verbo/
 │  └─ preload.cjs           # bridge contextBridge minimal
 ├─ build/icon.ico           # icône de l'installateur Windows
 ├─ public/                  # icônes PWA, favicon
+├─ e2e/
+│  ├─ lesson-flow.spec.ts   # onboarding, leçon complète, XP, persistance, 5 exercices
+│  └─ features.spec.ts      # profil, succès, import, thème, i18n, clavier
 ├─ src/
 │  ├─ components/
 │  │  ├─ exercises/         # les 5 vues d’exercices
 │  │  ├─ Home.tsx           # parcours, hero, progression
 │  │  ├─ LanguageSetup.tsx  # choix langue maternelle / langue apprise
-│  │  ├─ LessonPlayer.tsx   # moteur de session (file, erreurs, XP)
+│  │  ├─ LessonPlayer.tsx   # moteur de session, file d’erreurs, raccourcis clavier
 │  │  ├─ CompleteScreen.tsx
 │  │  ├─ Review.tsx         # exercices dus (répétition espacée)
-│  │  ├─ Profile.tsx        # stats, objectif, langues, export, reset
+│  │  ├─ Profile.tsx        # stats, succès, réglages, import/export, langues
 │  │  └─ TopBar.tsx
 │  ├─ data/
 │  │  ├─ course.ts          # parcours complet français → anglais (96 exercices)
@@ -156,16 +180,27 @@ verbo/
 │  │  ├─ generateCourse.ts  # générateur de module A1
 │  │  └─ courses.ts         # sélection du cours selon la paire
 │  ├─ lib/
-│  │  ├─ progress.tsx       # état global + XP + série + persistance
-│  │  ├─ stats.ts           # séries, XP du jour, révisions dues
+│  │  ├─ progress.tsx       # contexte global, sessions, import, réglages
+│  │  ├─ storage.ts         # schéma v1, migration, bornage, import strict
+│  │  ├─ history.ts         # activité quotidienne (180 jours)
+│  │  ├─ session.ts         # règles pures XP / précision / série / objectif
+│  │  ├─ achievements.ts    # 11 succès bilingues
+│  │  ├─ i18n.ts            # dictionnaire FR/EN typé
+│  │  ├─ useI18n.ts         # hook de traduction
+│  │  ├─ theme.ts           # thème clair / sombre / système
+│  │  ├─ stats.ts           # séries, dues, prévisions, leçons fragiles
 │  │  ├─ srs.ts             # calcul des intervalles de révision
-│  │  ├─ audio.ts           # synthèse vocale multilingue
+│  │  ├─ audio.ts           # synthèse vocale multilingue et vitesse
 │  │  ├─ normalize.ts       # correction des réponses (alphabets non latins)
-│  │  └─ date.ts
+│  │  ├─ date.ts
+│  │  └─ *.test.ts          # tests unitaires Vitest
 │  ├─ types.ts
 │  ├─ App.tsx
 │  └─ styles.css
 ├─ SECURITY.md              # audit et mesures de sécurité
+├─ ROADMAP.md               # feuille de route
+├─ vitest.config.ts         # configuration des tests unitaires
+├─ playwright.config.ts     # configuration des tests e2e
 ├─ vite.config.ts           # configuration PWA (manifest + service worker + CSP)
 └─ package.json             # scripts web + Electron + electron-builder
 ```
@@ -214,13 +249,35 @@ La synthèse vocale utilise automatiquement la locale de la langue cible.
 
 - **XP** : 10 XP par leçon (5 en révision) + bonus de 5 XP si 100 % de réussite, 3 XP si ≥ 80 %.
 - **Objectif quotidien** : réglable dans le profil (10, 20, 30 ou 50 XP).
-- **Série** : +1 le premier jour actif, conservée si tu reviens le lendemain.
+- **Série** : +1 le premier jour actif, conservée si tu reviens le lendemain ; la meilleure
+  série est conservée séparément.
 - **Répétition espacée** : réussite → intervalle 1 jour, 3 jours, puis `intervalle × facilité` ;
   erreur → retour dès le lendemain et facilité réduite. Chaque exercice est suivi
   individuellement.
+- **Historique** : chaque session alimente l’activité du jour (XP, leçons, révisions, réponses
+  justes sur total). Les 180 derniers jours sont conservés pour le graphique d’activité, les
+  prévisions et les succès.
+- **Format des sauvegardes** : schéma `version: 1` décrit dans `src/lib/storage.ts`. Les champs
+  ajoutés en 0.2 (historique, thème, langue d’interface, vitesse de lecture, meilleure série)
+  sont optionnels à la lecture : les sauvegardes 0.1.x sont migrées sans perte, les valeurs
+  sont bornées et les cartes mal formées ignorées.
 - **Stockage** : clé `verbo.progress.v1` dans `localStorage` sur le web ; fichier chiffré
-  `progress.enc` (DPAPI) dans l’application Windows. Le bouton « Exporter ma progression »
-  télécharge un JSON ; « Réinitialiser » efface tout.
+  `progress.enc` (DPAPI) dans l’application Windows. « Exporter ma progression » télécharge
+  `verbo-progression-AAAA-MM-JJ.json` ; « Importer une progression » vérifie le JSON (version 1,
+  structure, 5 Mo maximum) et refuse un fichier invalide sans modifier la progression ;
+  « Réinitialiser » efface tout.
+
+## Tests
+
+- **Unitaires (Vitest)** : `npm test` — 51 tests couvrant le stockage et sa migration, la
+  validation d’import, l’historique, les règles de session (XP, série, objectif), les
+  statistiques et prévisions, les 11 succès, le thème, l’i18n FR/EN, la normalisation des
+  réponses, la répétition espacée et la génération des cours.
+- **Bout en bout (Playwright)** : `npm run test:e2e` — build de production puis 4 scénarios :
+  onboarding → leçon complète → XP et persistance ; les 5 types d’exercices ; le profil
+  (statistiques, succès, import, thème, langue d’interface) ; les raccourcis clavier.
+- **CI** : `.github/workflows/ci.yml` exécute le lint, les tests unitaires, le build puis les
+  tests e2e sur chaque push et pull request.
 
 ## PWA et installation
 
@@ -239,9 +296,8 @@ La synthèse vocale utilise automatiquement la locale de la langue cible.
 - Relecture des 20 modules A1 par des locuteurs natifs et enrichissement du contenu.
 - Plus de cours et de langues (contenu communautaire).
 - Audio enregistré ou TTS local (Piper) pour un rendu plus naturel.
-- Ligues, quêtes et succès.
-- Mode sombre.
-- Tests unitaires du moteur (`vitest`) et tests E2E (`playwright`).
+- Ligues et quêtes.
+- Statistiques avancées, objectifs personnalisés et rappels.
 
 ## Rejoindre le projet
 
@@ -263,7 +319,7 @@ Pour proposer une amélioration :
 
 1. Fork du dépôt ou création d’une branche dédiée.
 2. `npm install` puis `npm run dev`.
-3. `npm run lint` et `npm run build`.
+3. `npm run lint`, `npm test`, `npm run build` et `npm run test:e2e`.
 4. Pull request avec une description claire et une capture si l’interface change.
 
 ## Licence
