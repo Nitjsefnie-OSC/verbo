@@ -106,7 +106,7 @@ test('profil : statistiques, succès, import, thème et langue', async ({ page }
   await expect(page.getByRole('alert')).toContainText('Fichier illisible')
   await expect(page.locator('.stats-grid')).toContainText('120')
 
-  // Import valide : la progression est remplacée et confirmée.
+  // Import valide : une confirmation est demandée avant de remplacer la progression.
   const imported = {
     version: 1,
     xp: 250,
@@ -130,11 +130,27 @@ test('profil : statistiques, succès, import, thème et langue', async ({ page }
     targetLang: 'es',
     onboarded: true,
   }
-  await fileInput.setInputFiles({
+  const validFile = {
     name: 'progression.json',
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(imported)),
+  }
+
+  // Refus : la progression reste inchangée et aucun succès n'est annoncé.
+  const dialogTypes: string[] = []
+  page.once('dialog', (dialog) => {
+    dialogTypes.push(dialog.type())
+    void dialog.dismiss()
   })
+  await fileInput.setInputFiles(validFile)
+  await expect.poll(() => dialogTypes).toEqual(['confirm'])
+  await expect(page.locator('.stats-grid')).toContainText('120')
+  await expect(page.locator('.stats-grid')).not.toContainText('250')
+  await expect(page.getByRole('status')).toHaveCount(0)
+
+  // Acceptation : la progression est remplacée et confirmée.
+  page.once('dialog', (dialog) => void dialog.accept())
+  await fileInput.setInputFiles(validFile)
   await expect(page.getByRole('status')).toContainText('Progression importée.')
   await expect(page.locator('.stats-grid')).toContainText('250')
   await expect(page.locator('.achievement')).toHaveCount(11)
